@@ -1,21 +1,34 @@
 # WEEK 3 – NLP EVENT VALIDATION, NORMALIZATION AND FEATURE PREPARATION
 
-During Week 3, I focused on improving the NLP event-processing pipeline and preparing structured disruption event data for graph integration and downstream GNN processing.
+During Week 3, I focused on improving the quality of structured NLP events and preparing numerical features for graph-based processing.
 
-- Reviewed the five structured disruption events generated from historical supply chain news articles.
-- Developed `validate_events.py` to check required fields, duplicate event IDs, publication dates and entity structures.
-- Implemented validation checks for country impact status, relationship eligibility and supporting evidence.
-- Developed `normalize_events.py` to clean text fields and standardize disruption category names.
+### Work Completed
+
+- Reviewed the five structured disruption events generated from historical news articles.
+- Developed `validate_events.py` to check required fields, event IDs, publication dates, URLs and entity structures.
+- Implemented validation for country impact status, relationship eligibility and supporting evidence.
+- Added duplicate event ID and duplicate entity detection.
+- Improved entity normalization using case-insensitive and whitespace-aware comparison.
+- Added duplicate evidence detection to prevent repeated evidence records.
+- Introduced an approved evidence source-field allowlist.
+- Improved validation error messages to identify the affected event and entity.
+- Developed `normalize_events.py` to clean text fields and standardise disruption categories.
 - Preserved explicit and inferred entities, evidence and verification information during normalization.
-- Generated the normalized output file `normalized_events.json`.
-- Developed `build_event_features.py` to extract numerical features from the normalized disruption events.
-- Generated 13 numerical event-level features, including publication year, disruption type count, affected country count, mentioned country count, port count and company mention count.
+- Generated `normalized_events.json`.
+- Developed `build_event_features.py` to extract numerical features from normalized events.
+- Generated 13 event-level features, including publication year, disruption type count, affected country count, mentioned country count, port count and company mention count.
 - Added evidence indicators, verified company count, missing confidence and severity indicators, and inferred entity count.
-- Generated the feature output file `event_features.csv`.
-- Created automated unit tests to verify feature extraction, evidence indicators, entity counts and missing-value handling.
-- Maintained missing NLP confidence and disruption severity values without assigning unsupported scores.
-- Prepared structured event-level feature data for future integration with the Graph Neural Network.
+- Generated `event_features.csv`.
+- Created and expanded automated unit tests for event validation and feature generation.
+- Preserved missing confidence and severity values instead of assigning unsupported scores.
 
-**Outcome:**
+### Verification Results
 
-Successfully implemented the event validation, normalization and feature-generation stages of the NLP pipeline. Generated normalized event data and a structured CSV containing 13 numerical features for five disruption events, establishing the foundation for graph mapping and GNN integration.
+- All 22 automated unit tests passed.
+- Actual disruption event dataset validation passed.
+- Five structured events were processed.
+- Thirteen numerical event-level features were generated.
+
+### Outcome
+
+Successfully improved the NLP event validation, normalization and feature-generation pipeline. The resulting structured JSON and CSV outputs provide a foundation for graph mapping and downstream GNN integration. Live Neo4j ingestion and GNN prediction integration remain separate pending tasks.
