@@ -85,7 +85,8 @@ class TestEventValidation(unittest.TestCase):
         errors = validate_event(self.event)
 
         self.assertTrue(
-            any("evidence text" in error.casefold() for error in errors)
+            any("evidence text cannot be blank" in error.casefold()
+                for error in errors)
         )
 
     def test_duplicate_entities(self):
@@ -136,8 +137,6 @@ class TestEventValidation(unittest.TestCase):
             any("duplicate entity" in error.casefold() for error in errors)
         )
 
-    # New tests for duplicate evidence detection
-
     def test_duplicate_evidence_records(self):
         evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
 
@@ -171,13 +170,68 @@ class TestEventValidation(unittest.TestCase):
 
         evidence.append({
             "text": "The port experienced severe congestion.",
-            "source_field": "article_description"
+            "source_field": "description"
         })
 
         errors = validate_event(self.event)
 
         self.assertFalse(
             any("duplicate evidence" in error.casefold() for error in errors)
+        )
+
+    # New tests: Evidence source-field validation
+
+    def test_all_approved_source_fields_are_accepted(self):
+        approved_fields = [
+            "affected_companies",
+            "affected_ports_or_facilities",
+            "article_title",
+            "description",
+            "location"
+        ]
+
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        for field in approved_fields:
+            evidence.append({
+                "text": f"Evidence for {field}",
+                "source_field": field
+            })
+
+        errors = validate_event(self.event)
+
+        self.assertFalse(
+            any("unsupported evidence source_field" in error.casefold()
+                for error in errors)
+        )
+
+    def test_unsupported_source_field_is_rejected(self):
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        evidence.append({
+            "text": "Test evidence",
+            "source_field": "unknown_field"
+        })
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("unsupported evidence source_field" in error.casefold()
+                for error in errors)
+        )
+
+    def test_missing_source_field_is_rejected(self):
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        evidence.append({
+            "text": "Test evidence"
+        })
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("evidence source_field cannot be blank" in error.casefold()
+                for error in errors)
         )
 
 
