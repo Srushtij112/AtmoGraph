@@ -16,6 +16,26 @@ During Week 4, I focused on validating the relationship between NLP-generated di
 - Updated the NLP-to-GNN handoff documentation with the processing pipeline, feature descriptions, graph mapping information, validation results and dataset limitations.
 - Documented the requirements for future GNN integration, including feature dimensions, node mapping, missing-value handling and prediction output format.
 
+## Latest NLP Validation Improvements
+
+Following the initial Week 4 implementation, the NLP module received additional improvements:
+
+- Improved duplicate entity normalization using case-insensitive and whitespace-aware comparison.
+- Added duplicate evidence detection to prevent repeated evidence records.
+- Introduced an approved evidence source-field allowlist.
+- Improved validation error messages to identify the affected event and entity.
+- Expanded automated event validation tests.
+
+**Latest Verification Results:**
+- 22 automated unit tests passed.
+- Actual disruption event dataset validation passed.
+- Graph mapping validation reported zero errors.
+- Graph edge validation confirmed five expected relationships, with no missing or unexpected edges.
+
+**Current Status:**
+
+The NLP module provides event validation, normalization, feature generation, graph mapping checks and graph-edge validation. Live Neo4j ingestion and GNN model training and prediction integration remain pending.
+
 **Outcome:**
 
 Successfully completed graph mapping validation, event-country relationship validation, automated testing and NLP-to-GNN handoff documentation. All seven unit tests passed, graph mapping validation reported zero errors, and all five expected event-country relationships were verified. The NLP module is now prepared for further coordination with the graph and GNN modules. Live Neo4j ingestion and GNN prediction integration remain separate pending tasks.
