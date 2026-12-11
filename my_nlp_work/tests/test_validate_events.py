@@ -136,6 +136,50 @@ class TestEventValidation(unittest.TestCase):
             any("duplicate entity" in error.casefold() for error in errors)
         )
 
+    # New tests for duplicate evidence detection
+
+    def test_duplicate_evidence_records(self):
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        evidence.append({
+            "text": "Test Port",
+            "source_field": "article_title"
+        })
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("duplicate evidence" in error.casefold() for error in errors)
+        )
+
+    def test_duplicate_evidence_with_case_and_whitespace_differences(self):
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        evidence.append({
+            "text": "  TEST   PORT  ",
+            "source_field": "ARTICLE_TITLE"
+        })
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("duplicate evidence" in error.casefold() for error in errors)
+        )
+
+    def test_distinct_evidence_records_are_allowed(self):
+        evidence = self.event["explicit_entities"]["ports_or_facilities"][0]["evidence"]
+
+        evidence.append({
+            "text": "The port experienced severe congestion.",
+            "source_field": "article_description"
+        })
+
+        errors = validate_event(self.event)
+
+        self.assertFalse(
+            any("duplicate evidence" in error.casefold() for error in errors)
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
