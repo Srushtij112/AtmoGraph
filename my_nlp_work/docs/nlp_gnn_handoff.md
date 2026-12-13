@@ -27,11 +27,15 @@ Each event contains article information, publication details, disruption categor
 
 Script: `src/validate_events.py`
 
-- Checks required event fields.
+- Checks required event fields and structures.
 - Detects duplicate event IDs.
-- Validates publication dates.
+- Validates publication dates and article URLs.
 - Checks entity structures and country impact information.
+- Detects duplicate entities using case-insensitive and whitespace-aware comparison.
+- Detects duplicate evidence records.
+- Validates evidence source fields against an approved allowlist.
 - Identifies missing NLP confidence and disruption severity values.
+- Provides event-specific and entity-specific validation error messages.
 
 ### 3.2 Event Normalization
 
@@ -104,14 +108,21 @@ Countries marked `mentioned_only` are not treated as affected countries.
 - Mentioned-only countries are not treated as affected.
 - Company mentions are not automatically considered verified company impacts.
 - Supporting evidence and verification information are preserved.
+- Duplicate entities and duplicate evidence records are checked during validation.
+- Evidence source fields are checked against approved values.
 - Unsupported mineral and company relationships are not invented.
 - Missing confidence and severity values remain explicitly missing.
 
 ## 6. Automated Testing
 
-Test file: `tests/test_event_features.py`
+The automated test suite is maintained in:
 
-The test suite contains seven test cases covering:
+- `tests/test_event_features.py`
+- `tests/test_validate_events.py`
+
+The suite contains 22 test cases.
+
+**Event feature tests: 7**
 
 - Feature counts.
 - Evidence and mention indicators.
@@ -121,7 +132,22 @@ The test suite contains seven test cases covering:
 - Missing entity categories.
 - Verified company counts.
 
-**Latest result: 7/7 tests passed.**
+**Event validation tests: 15**
+
+- Valid event structure.
+- Blank article title and source.
+- Invalid publication date and URL.
+- Duplicate entity detection.
+- Duplicate entity detection with whitespace and case differences.
+- Duplicate evidence detection.
+- Duplicate evidence detection with case and whitespace differences.
+- Empty evidence text.
+- Approved evidence source fields.
+- Missing and unsupported evidence source fields.
+
+**Latest result: 22/22 tests passed.**
+
+The actual disruption event dataset validation also passed.
 
 ## 7. Graph Validation Results
 
@@ -144,6 +170,8 @@ Script: `src/validate_graph_edges.py`
 - Unexpected relationships: 0.
 - Errors: 0.
 - Result: Passed.
+
+These results validate the available graph mapping and exported edge data; they do not confirm live Neo4j ingestion.
 
 ## 8. Current Data Limitations
 
@@ -174,27 +202,47 @@ The following details need confirmation with the GNN developer:
 
 ## 10. Current Deliverables
 
+**Source scripts**
+
 - `src/validate_events.py`
 - `src/normalize_events.py`
 - `src/build_event_features.py`
 - `src/validate_graph_mapping.py`
 - `src/validate_graph_edges.py`
+
+**Automated tests**
+
 - `tests/test_event_features.py`
+- `tests/test_validate_events.py`
+
+**Generated outputs**
+
 - `outputs/normalized_events.json`
 - `outputs/event_features.csv`
+
+**Graph reference inputs**
+
 - `inputs/node_mapping.json`
 - `inputs/graph_export_report.json`
 - `inputs/graph_edges.csv`
+
+**Documentation**
+
 - `docs/WEEK_1_REVIEW.md`
 - `docs/WEEK_2_REVIEW.md`
 - `docs/WEEK_3_REVIEW.md`
 - `docs/WEEK_4_REVIEW.md`
+- `docs/nlp_gnn_handoff.md`
 
 ## 11. Integration Status
 
 The NLP event-processing, normalization, feature-generation and graph validation stages have been implemented and validated locally.
 
-The module provides structured event data and feature outputs for future coordination with the graph and GNN modules.
+The module provides structured event data and 13 event-level numerical features for future coordination with the graph and GNN modules.
+
+Event validation includes duplicate entity checks, duplicate evidence checks and approved evidence source-field validation.
+
+The latest automated test suite passed all 22 tests, and the actual disruption event dataset validation passed.
 
 Live Neo4j ingestion, GNN model training, prediction generation and dashboard integration are not confirmed as completed by this module.
 
