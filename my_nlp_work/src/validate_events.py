@@ -36,7 +36,7 @@ ENTITY_CATEGORIES = [
 
 
 def normalize_entity_name(name):
-    """Normalize entity names for consistent duplicate detection."""
+    """Normalize names and text for case-insensitive duplicate detection."""
     return " ".join(name.split()).casefold()
 
 
@@ -128,6 +128,8 @@ def validate_event(event):
 
                 if isinstance(evidence, list):
 
+                    seen_evidence = set()
+
                     for item in evidence:
 
                         if not isinstance(item, dict):
@@ -150,6 +152,26 @@ def validate_event(event):
                             errors.append(
                                 "Evidence source_field cannot be blank."
                             )
+
+                        # Duplicate evidence detection
+                        if (
+                            isinstance(text, str)
+                            and text.strip()
+                            and isinstance(source_field, str)
+                            and source_field.strip()
+                        ):
+                            evidence_key = (
+                                normalize_entity_name(text),
+                                normalize_entity_name(source_field)
+                            )
+
+                            if evidence_key in seen_evidence:
+                                errors.append(
+                                    f"Duplicate evidence record for entity "
+                                    f"'{name}' in {entity_kind}.{category}."
+                                )
+                            else:
+                                seen_evidence.add(evidence_key)
 
     return errors
 
