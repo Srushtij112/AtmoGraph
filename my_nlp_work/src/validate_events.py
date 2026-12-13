@@ -34,9 +34,18 @@ ENTITY_CATEGORIES = [
     "companies_or_organizations",
 ]
 
+# Approved evidence source fields for the current dataset
+APPROVED_EVIDENCE_SOURCE_FIELDS = {
+    "affected_companies",
+    "affected_ports_or_facilities",
+    "article_title",
+    "description",
+    "location",
+}
+
 
 def normalize_entity_name(name):
-    """Normalize names and text for case-insensitive duplicate detection."""
+    """Normalize names and text for case-insensitive comparison."""
     return " ".join(name.split()).casefold()
 
 
@@ -47,6 +56,8 @@ def validate_event(event):
 
     if not isinstance(event, dict):
         return ["Event must be a JSON object."]
+
+    event_id = event.get("event_id", "Unknown event")
 
     # Required fields
     for field in REQUIRED_FIELDS:
@@ -134,14 +145,18 @@ def validate_event(event):
 
                         if not isinstance(item, dict):
                             errors.append(
-                                "Evidence record must be an object."
+                                f"{event_id}: Evidence record for entity "
+                                f"'{name}' must be an object."
                             )
                             continue
 
                         text = item.get("text")
 
                         if not isinstance(text, str) or not text.strip():
-                            errors.append("Evidence text cannot be blank.")
+                            errors.append(
+                                f"{event_id}: Evidence text cannot be blank "
+                                f"for entity '{name}'."
+                            )
 
                         source_field = item.get("source_field")
 
@@ -150,8 +165,25 @@ def validate_event(event):
                             or not source_field.strip()
                         ):
                             errors.append(
-                                "Evidence source_field cannot be blank."
+                                f"{event_id}: Evidence source_field cannot "
+                                f"be blank for entity '{name}'."
                             )
+
+                        else:
+                            # Validate approved evidence source fields
+                            normalized_source_field = (
+                                source_field.strip().casefold()
+                            )
+
+                            if (
+                                normalized_source_field
+                                not in APPROVED_EVIDENCE_SOURCE_FIELDS
+                            ):
+                                errors.append(
+                                    f"{event_id}: Unsupported evidence "
+                                    f"source_field '{source_field}' "
+                                    f"for entity '{name}'."
+                                )
 
                         # Duplicate evidence detection
                         if (
@@ -162,13 +194,14 @@ def validate_event(event):
                         ):
                             evidence_key = (
                                 normalize_entity_name(text),
-                                normalize_entity_name(source_field)
+                                source_field.strip().casefold()
                             )
 
                             if evidence_key in seen_evidence:
                                 errors.append(
-                                    f"Duplicate evidence record for entity "
-                                    f"'{name}' in {entity_kind}.{category}."
+                                    f"{event_id}: Duplicate evidence "
+                                    f"record for entity '{name}' "
+                                    f"in {entity_kind}.{category}."
                                 )
                             else:
                                 seen_evidence.add(evidence_key)
