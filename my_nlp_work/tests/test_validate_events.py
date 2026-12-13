@@ -49,6 +49,7 @@ class TestEventValidation(unittest.TestCase):
 
     def test_invalid_url(self):
         self.event["article_url"] = "not-a-url"
+
         self.assertIn(
             "Invalid article_url.",
             validate_event(self.event)
@@ -56,6 +57,7 @@ class TestEventValidation(unittest.TestCase):
 
     def test_blank_article_title(self):
         self.event["article_title"] = " "
+
         self.assertIn(
             "article_title cannot be blank.",
             validate_event(self.event)
@@ -63,6 +65,7 @@ class TestEventValidation(unittest.TestCase):
 
     def test_blank_source(self):
         self.event["source"] = ""
+
         self.assertIn(
             "source cannot be blank.",
             validate_event(self.event)
@@ -70,6 +73,7 @@ class TestEventValidation(unittest.TestCase):
 
     def test_invalid_publication_date(self):
         self.event["publication_date"] = "2017-02-30"
+
         self.assertIn(
             "Invalid publication_date.",
             validate_event(self.event)
@@ -90,8 +94,46 @@ class TestEventValidation(unittest.TestCase):
             "evidence": []
         })
 
+        errors = validate_event(self.event)
+
         self.assertTrue(
-            any("Duplicate entity" in error for error in validate_event(self.event))
+            any("duplicate entity" in error.casefold() for error in errors)
+        )
+
+    def test_duplicate_entities_with_extra_spaces(self):
+        self.event["explicit_entities"]["ports_or_facilities"] = [
+            {
+                "name": "New York Port",
+                "evidence": []
+            },
+            {
+                "name": "New  York Port",
+                "evidence": []
+            }
+        ]
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("duplicate entity" in error.casefold() for error in errors)
+        )
+
+    def test_duplicate_entities_with_tabs_and_case_difference(self):
+        self.event["explicit_entities"]["ports_or_facilities"] = [
+            {
+                "name": "New York Port",
+                "evidence": []
+            },
+            {
+                "name": "NEW\tYORK PORT",
+                "evidence": []
+            }
+        ]
+
+        errors = validate_event(self.event)
+
+        self.assertTrue(
+            any("duplicate entity" in error.casefold() for error in errors)
         )
 
 
