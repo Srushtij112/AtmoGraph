@@ -1,4 +1,5 @@
-﻿import json
+﻿
+import json
 from pathlib import Path
 from datetime import date
 from urllib.parse import urlparse
@@ -32,6 +33,11 @@ ENTITY_CATEGORIES = [
     "ports_or_facilities",
     "companies_or_organizations",
 ]
+
+
+def normalize_entity_name(name):
+    """Normalize entity names for consistent duplicate detection."""
+    return " ".join(name.split()).casefold()
 
 
 def validate_event(event):
@@ -107,7 +113,7 @@ def validate_event(event):
 
                 if isinstance(name, str) and name.strip():
 
-                    normalized_name = name.strip().casefold()
+                    normalized_name = normalize_entity_name(name)
 
                     if normalized_name in seen_names:
                         errors.append(
