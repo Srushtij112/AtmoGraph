@@ -1,104 +1,84 @@
-﻿# NLP-to-GNN Integration Handoff
+# AtmoGraph – NLP-to-GNN Integration Handoff
+
+**Module:** NLP Event Processing and Feature Preparation  
+**Owner:** Srushti
 
 ## 1. Project Overview
 
-Project: AtmoGraph - Supply Chain Ripple Effect Predictor
+AtmoGraph is a Supply Chain Ripple Effect Predictor that aims to identify how disruptions in one part of a supply chain can affect connected entities.
 
-Module: NLP Event Processing and Feature Preparation
-
-Owner: Srushti
-
-Purpose:
-Extract supply-chain disruption information from news articles,
-validate and normalize event records, and prepare event-level
-features for integration with the Graph Neural Network.
+The NLP module processes historical supply-chain disruption news, extracts structured event information, validates and normalizes the data, and generates numerical features for future Graph Neural Network integration.
 
 ## 2. Input Dataset
 
-Original input:
-graph_engineering/data/processed/nlp_events/disruption_events.json
+**Original Input:**
 
-Number of events: 5
+`graph_engineering/data/processed/nlp_events/disruption_events.json`
 
-Input format: JSON
+- Total disruption events: 5
+- Format: JSON
+- Event IDs: DISRUPTION_NEWS001 to DISRUPTION_NEWS005
 
-Each event contains:
-- event_id
-- article_id
-- article_title
-- source
-- article_url
-- publication_date
-- disruption_type
-- explicit_entities
-- inferred_entities
-- nlp_confidence
-- disruption_severity
-- evidence_summary
-- entity_verification_status
+Each event contains article information, publication details, disruption categories, explicit and inferred entities, confidence and severity fields, evidence summaries and entity verification information.
 
 ## 3. NLP Processing Pipeline
 
-The current pipeline contains three scripts:
+### 3.1 Event Validation
 
-1. validate_events.py
-   - Checks required fields.
-   - Checks duplicate event IDs.
-   - Checks publication dates.
-   - Checks entity record structures.
-   - Reports missing confidence and severity.
+Script: `src/validate_events.py`
 
-2. normalize_events.py
-   - Standardizes disruption category names.
-   - Cleans text fields.
-   - Preserves explicit and inferred entities.
-   - Preserves evidence and verification information.
-   - Writes a separate normalized JSON file.
+- Checks required event fields.
+- Detects duplicate event IDs.
+- Validates publication dates.
+- Checks entity structures and country impact information.
+- Identifies missing NLP confidence and disruption severity values.
 
-3. build_event_features.py
-   - Extracts event-level numerical features.
-   - Generates a CSV file.
-   - Preserves original event IDs.
+### 3.2 Event Normalization
 
-## 4. Generated Feature Dataset
+Script: `src/normalize_events.py`
 
-Output:
-my_nlp_work/outputs/event_features.csv
+- Cleans text fields.
+- Standardizes disruption category names.
+- Preserves explicit and inferred entities.
+- Maintains evidence and verification information.
+- Does not artificially fill missing values.
 
-Current columns:
+**Output:** `outputs/normalized_events.json`
 
-| Feature | Description |
-|---|---|
-| event_id | Original disruption event ID |
-| publication_year | Year from publication date |
-| disruption_type_count | Number of disruption categories |
-| affected_country_count | Eligible countries marked affected |
-| mentioned_country_count | Countries marked mentioned_only |
-| port_count | Number of extracted port/facility mentions |
-| company_mention_count | Number of extracted company/organisation mentions |
+### 3.3 Event Feature Generation
 
-These are descriptive event-level features.
-They are not delay predictions or verified severity measurements.
+Script: `src/build_event_features.py`
 
-## 5. Graph Node Mapping
+Generates 13 numerical event-level features:
 
-Reference file:
-graph_engineering/data/exports/gnn_handoff/node_mapping.json
+1. publication_year
+2. disruption_type_count
+3. affected_country_count
+4. mentioned_country_count
+5. port_count
+6. company_mention_count
+7. has_impact_evidence
+8. has_port_mentions
+9. has_company_mentions
+10. verified_company_count
+11. nlp_confidence_missing
+12. severity_missing
+13. inferred_entity_count
 
-Source branch inspected:
-upstream/Sanju
+**Output:** `outputs/event_features.csv`
 
-Total graph nodes: 52
+The event ID is retained as an identifier and is not counted as a numerical feature.
 
-Node distribution:
-- Country: 19
-- DisruptionEvent: 5
-- ImportSourceRecord: 23
-- Mineral: 5
+## 4. Graph Mapping
 
-### Event mapping
+Reference files:
 
-| Event ID | Global index | DisruptionEvent type index |
+- `inputs/node_mapping.json`
+- `inputs/graph_export_report.json`
+
+Five disruption events were mapped to the available graph node indices.
+
+| Event ID | Global Index | Event Type Index |
 |---|---:|---:|
 | DISRUPTION_NEWS001 | 19 | 0 |
 | DISRUPTION_NEWS002 | 20 | 1 |
@@ -106,120 +86,123 @@ Node distribution:
 | DISRUPTION_NEWS004 | 22 | 3 |
 | DISRUPTION_NEWS005 | 23 | 4 |
 
-Global indices refer to the complete graph.
-Type-specific indices refer only to the DisruptionEvent category.
+Affected-country mappings were also validated:
 
-### Affected-country mapping
-
-| Event ID | Country | Country global index |
+| Event ID | Country | Global Index |
 |---|---|---:|
-| DISRUPTION_NEWS001 | United States | 18 |
-| DISRUPTION_NEWS002 | China | 5 |
-| DISRUPTION_NEWS003 | United States | 18 |
-| DISRUPTION_NEWS004 | India | 10 |
-| DISRUPTION_NEWS005 | Dominican Republic | 7 |
+| NEWS001 | United States | 18 |
+| NEWS002 | China | 5 |
+| NEWS003 | United States | 18 |
+| NEWS004 | India | 10 |
+| NEWS005 | Dominican Republic | 7 |
 
-NEWS002 also mentions Australia, whose global index is 1.
-Its impact status is mentioned_only, not affected.
+Countries marked `mentioned_only` are not treated as affected countries.
 
-## 6. Entity Handling Rules
+## 5. Entity Handling Rules
 
-1. Explicit and inferred entities must remain separate.
-2. A country marked affected is not automatically eligible unless its relationship_eligible flag is true.
-3. mentioned_only countries must not be treated as affected.
-4. Company mentions must not be treated as verified company impacts.
-5. Company records currently indicate pending full article verification.
-6. Entity evidence and verification information must be retained.
-7. Empty mineral entity lists must not be filled with invented associations.
+- Explicit and inferred entities are maintained separately.
+- Mentioned-only countries are not treated as affected.
+- Company mentions are not automatically considered verified company impacts.
+- Supporting evidence and verification information are preserved.
+- Unsupported mineral and company relationships are not invented.
+- Missing confidence and severity values remain explicitly missing.
 
-## 7. Current Data Limitations
+## 6. Automated Testing
 
-- Only five disruption events are currently available.
+Test file: `tests/test_event_features.py`
+
+The test suite contains seven test cases covering:
+
+- Feature counts.
+- Evidence and mention indicators.
+- Inferred entity counts.
+- Mentioned-country handling.
+- Missing confidence and severity.
+- Missing entity categories.
+- Verified company counts.
+
+**Latest result: 7/7 tests passed.**
+
+## 7. Graph Validation Results
+
+### Graph Mapping Validation
+
+Script: `src/validate_graph_mapping.py`
+
+- Five event mappings checked.
+- Affected-country mappings checked.
+- Errors: 0.
+- Result: Passed.
+
+### Graph Edge Validation
+
+Script: `src/validate_graph_edges.py`
+
+- Expected relationships: 5.
+- Actual relationships: 5.
+- Missing relationships: 0.
+- Unexpected relationships: 0.
+- Errors: 0.
+- Result: Passed.
+
+## 8. Current Data Limitations
+
+- Only five historical disruption events are available.
 - NLP confidence is missing for all five events.
 - Disruption severity is missing for all five events.
-- All inferred entity lists are empty.
-- All explicit mineral entity lists are empty.
-- Company relationships require further verification.
-- The current feature CSV contains event-level features only.
-- Numerical feature scaling has not yet been performed.
-- No supervised training labels are available in this NLP dataset.
+- Inferred entity lists are empty.
+- Company impact verification is incomplete.
+- The generated CSV contains event-level features, not a complete graph-wide feature matrix.
+- Feature scaling has not been performed.
+- Supervised training labels are not available in this NLP dataset.
 
-The current dataset is not sufficient by itself to train a reliable
-supervised delay-prediction GNN.
+The current dataset alone is not sufficient to train a reliable supervised delay-prediction GNN.
 
-## 8. Requirements for GNN Integration
+## 9. Requirements for Future GNN Integration
 
-The following details must be confirmed with the GNN developer:
+The following details need confirmation with the GNN developer:
 
 1. Required node feature matrix format.
-2. Required feature dimensions and ordering.
-3. Whether global indices or type-specific indices are expected.
-4. Feature normalization and scaling method.
-5. Prediction target and unit of delay.
+2. Feature dimensions and ordering.
+3. Whether global or type-specific indices are expected.
+4. Feature scaling and normalization method.
+5. Prediction target and delay unit.
 6. Training label source and format.
-7. Expected prediction output schema.
-8. How event-level features will be attached to graph nodes.
-9. How missing values should be handled.
-
-## 9. Expected Integration Workflow
-
-Original NLP JSON
-        |
-        v
-Event Validation
-        |
-        v
-Event Normalization
-        |
-        v
-Event Feature Generation
-        |
-        v
-Graph Node ID Mapping
-        |
-        v
-GNN Input Preparation
-        |
-        v
-GNN Prediction
-        |
-        v
-Prediction Output for Dashboard
-
-The GNN input and prediction stages require coordination
-with the graph and ML developers.
+7. Missing-value handling strategy.
+8. Expected prediction output schema.
+9. Method of attaching event features to graph nodes.
 
 ## 10. Current Deliverables
 
-- validate_events.py
-- normalize_events.py
-- build_event_features.py
-- test_event_features.py
-- normalized_events.json
-- event_features.csv
-- This integration handoff document
+- `src/validate_events.py`
+- `src/normalize_events.py`
+- `src/build_event_features.py`
+- `src/validate_graph_mapping.py`
+- `src/validate_graph_edges.py`
+- `tests/test_event_features.py`
+- `outputs/normalized_events.json`
+- `outputs/event_features.csv`
+- `inputs/node_mapping.json`
+- `inputs/graph_export_report.json`
+- `inputs/graph_edges.csv`
+- `docs/WEEK_1_REVIEW.md`
+- `docs/WEEK_2_REVIEW.md`
+- `docs/WEEK_3_REVIEW.md`
+- `docs/WEEK_4_REVIEW.md`
 
-## 11. Testing Status
+## 11. Integration Status
 
-Event validation:
-- 5 events checked.
-- 5 unique event IDs.
-- 0 structural errors.
-- 10 warnings for missing confidence and severity.
+The NLP event-processing, normalization, feature-generation and graph validation stages have been implemented and validated locally.
 
-Feature generation:
-- 5 event records generated.
-- 7 CSV columns.
-- 5 unique event IDs.
+The module provides structured event data and feature outputs for future coordination with the graph and GNN modules.
 
-Automated tests:
-- 3 tests passed.
-- 0 test failures.
+Live Neo4j ingestion, GNN model training, prediction generation and dashboard integration are not confirmed as completed by this module.
 
-## 12. Next Development Tasks
+## 12. Future Development Tasks
 
-- Add graph mapping validation.
-- Expand automated test coverage.
-- Confirm GNN feature contract with Varun.
-- Prepare graph-aligned event feature inputs.
-- Coordinate prediction output integration.
+- Expand the historical disruption event dataset.
+- Improve company and port entity verification.
+- Obtain evidence-based confidence and severity values.
+- Confirm the GNN feature requirements.
+- Prepare graph-aligned feature matrices after the feature contract is finalized.
+- Coordinate downstream prediction integration.
